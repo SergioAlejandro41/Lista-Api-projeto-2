@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Batalha de Treinadores - Cenários Clássicos</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      background: #0f131d;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-nav {
+      text-decoration: none;
+      background: #252d40;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: bold;
+      border: 1px solid #4a5568;
+      cursor: pointer;
+    }
+    .btn-nav:hover { background: #36415c; }
+
+    /* ARENA PRINCIPAL COM CAMADAS DE CENÁRIO */
+    .arena {
+      width: 100%;
+      max-width: 900px;
+      height: 410px;
+      border-radius: 16px;
+      border: 4px solid #fff;
+      padding: 20px 28px;
+      position: relative;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.7);
+      color: #222;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* SVG DE FUNDO ILUSTRADO */
+    .scenery-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* PLATAFORMAS ESTILO GBA / NINTENDO DS */
+    .platform {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 210px;
+      height: 170px;
+    }
+    .platform::before {
+      content: '';
+      position: absolute;
+      bottom: 6px;
+      width: 195px;
+      height: 54px;
+      border-radius: 50%;
+      z-index: 1;
+      transition: all 0.4s ease;
+    }
+    .platform::after {
+      content: '';
+      position: absolute;
+      bottom: 14px;
+      width: 165px;
+      height: 36px;
+      border-radius: 50%;
+      z-index: 1;
+    }
+
+    /* Estilo das plataformas por cenário */
+    .theme-grass .platform::before {
+      background: #558b2f;
+      border: 4px solid #33691e;
+      box-shadow: 0 6px 0 #254d15;
+    }
+    .theme-grass .platform::after {
+      background: radial-gradient(ellipse at center, #9ccc65 0%, #7cb342 100%);
+    }
+
+    .theme-stadium .platform::before {
+      background: #37474f;
+      border: 4px solid #cfd8dc;
+      box-shadow: 0 6px 0 #1c262b;
+    }
+    .theme-stadium .platform::after {
+      background: radial-gradient(ellipse at center, #78909c 0%, #455a64 100%);
+      border: 2px solid #00e5ff;
+    }
+
+    .theme-cave .platform::before {
+      background: #4e342e;
+      border: 4px solid #ff7043;
+      box-shadow: 0 6px 0 #261612;
+    }
+    .theme-cave .platform::after {
+      background: radial-gradient(ellipse at center, #8d6e63 0%, #5d4037 100%);
+    }
+
+    .theme-water .platform::before {
+      background: #f9a825;
+      border: 4px solid #fff59d;
+      box-shadow: 0 6px 0 #c17900;
+    }
+    .theme-water .platform::after {
+      background: radial-gradient(ellipse at center, #fff176 0%, #fbc02d 100%);
+    }
+
+    .combatant-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .combatant-row.player-row {
+      flex-direction: row-reverse;
+    }
+
+    /* HUD DE STATUS */
+    .hud-box {
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #1e272e;
+      border-radius: 12px;
+      padding: 11px 16px;
+      width: 315px;
+      box-shadow: 5px 5px 0px rgba(0,0,0,0.35);
+    }
+
+    .trainer-tag {
+      font-size: 0.74rem;
+      font-weight: bold;
+      color: #485460;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #d2dae2;
+      padding-bottom: 3px;
+    }
+
+    .pokeballs { display: flex; gap: 4px; }
+    .ball {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid #1e272e;
+      background: linear-gradient(180deg, #dc0a2d 50%, #ffffff 50%);
+    }
+    .ball.fainted { background: #808e9b; opacity: 0.45; }
+
+    .hud-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .hud-header h3 { text-transform: capitalize; font-size: 1.15rem; }
+
+    .types { display: flex; gap: 4px; margin-bottom: 6px; }
+    .type-badge {
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 0.7rem;
+      color: white;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .hp-bar-bg {
+      width: 100%;
+      height: 13px;
+      background: #d2dae2;
+      border-radius: 8px;
+      border: 2px solid #1e272e;
+      overflow: hidden;
+    }
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: #4caf50;
+      transition: width 0.4s ease, background-color 0.4s ease;
+    }
+    .hp-text { font-size: 0.82rem; font-weight: bold; text-align: right; margin-top: 3px; }
+
+    /* BARRA DE XP DO JOGADOR */
+    .xp-wrap { margin-top: 5px; }
+    .xp-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #cfd8dc;
+      border-radius: 4px;
+      border: 1px solid #1e272e;
+      overflow: hidden;
+    }
+    .xp-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00b0ff, #00e5ff);
+      transition: width 0.5s ease;
+    }
+    .xp-label { font-size: 0.73rem; color: #0277bd; font-weight: bold; }
+
+    /* SPRITES E ANIMAÇÕES */
+    .sprite-box img {
+      width: 155px;
+      height: 155px;
+      object-fit: contain;
+      position: relative;
+      z-index: 2;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 8px 6px rgba(0,0,0,0.45));
+      transition: transform 0.25s, filter 0.3s;
+    }
+
+    .shake { animation: shakeAnim 0.4s; }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-14px); }
+      75% { transform: translateX(14px); }
+    }
+
+    /* ANIMAÇÃO DE EVOLUÇÃO NO MEIO DA BATALHA */
+    .evolving {
+      animation: evoFlash 2s ease-in-out;
+    }
+    @keyframes evoFlash {
+      0% { filter: brightness(1) drop-shadow(0 0 0px #fff); transform: scale(1); }
+      20% { filter: brightness(15) drop-shadow(0 0 30px #ffcb05); transform: scale(1.2); }
+      40% { filter: brightness(1) drop-shadow(0 0 10px #fff); transform: scale(0.9); }
+      60% { filter: brightness(18) drop-shadow(0 0 40px #00e5ff); transform: scale(1.3); }
+      80% { filter: brightness(2) drop-shadow(0 0 15px #fff); transform: scale(1.05); }
+      100% { filter: brightness(1) drop-shadow(0 0 0px #fff); transform: scale(1); }
+    }
+
+    /* CONTROLES E LOG */
+    .battle-controls {
+      width: 100%;
+      max-width: 900px;
+      background: #1e2433;
+      border: 3px solid #fff;
+      border-radius: 14px;
+      margin-top: 14px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .arena { height: auto; gap: 20px; }
+      .battle-controls { grid-template-columns: 1fr; }
+    }
+
+    .battle-log {
+      background: #11151f;
+      border: 2px solid #353f54;
+      border-radius: 10px;
+      padding: 12px;
+      height: 190px;
+      overflow-y: auto;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .battle-log p { margin-bottom: 7px; border-bottom: 1px solid #22293a; padding-bottom: 4px; }
+    .log-super { color: #ffcb05; font-weight: bold; }
+    .log-weak { color: #90a4ae; }
+    .log-ai { color: #4dd0e1; font-style: italic; }
+    .log-evo { color: #69f0ae; font-weight: bold; font-size: 1rem; background: rgba(105, 240, 174, 0.12); padding: 4px 6px; border-radius: 6px; }
+
+    .moves-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .move-btn {
+      background: #f5f6fa;
+      color: #222;
+      border: 2px solid #111;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .move-btn:hover:not(:disabled) { transform: scale(1.03); background: #fff; }
+    .move-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .move-btn strong { text-transform: capitalize; font-size: 0.98rem; }
+    .move-btn small { font-size: 0.76rem; color: #333; font-weight: 600; }
+
+    .team-switch-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-top: 1px solid #353f54;
+      padding-top: 10px;
+    }
+    .switch-btn {
+      background: #2c3448;
+      color: white;
+      border: 1px solid #556280;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-transform: capitalize;
+    }
+    .switch-btn.active { border-color: #ffcb05; color: #ffcb05; font-weight: bold; }
+    .switch-btn:disabled { opacity: 0.4; cursor: not-allowed; text-decoration: line-through; }
+
+    /* CORES DOS TIPOS */
+    .normal { background: #A8A77A; } .fire { background: #EE8130; } .water { background: #6390F0; }
+    .electric { background: #F7D02C; color: #222; } .grass { background: #7AC74C; } .ice { background: #96D9D6; color: #222; }
+    .fighting { background: #C22E28; } .poison { background: #A33EA1; } .ground { background: #E2BF65; color: #222; }
+    .flying { background: #A98FF3; } .psychic { background: #F95587; } .bug { background: #A6B91A; }
+    .rock { background: #B6A136; } .ghost { background: #735797; } .dragon { background: #6F35FC; }
+    .dark { background: #705746; } .steel { background: #B7B7CE; color: #222; } .fairy { background: #D685AD; }
+
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 19, 29, 0.96);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+      font-size: 1.25rem;
+      font-weight: bold;
+      text-align: center;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loading-screen">Carregando cenário clássico e times dos treinadores...</div>
+
+  <header>
+    <a href="index.html" class="btn-nav">← Início</a>
+    <h2 id="arena-title">🌿 Rota 1 - Gramado de Kanto</h2>
+    <button class="btn-nav" onclick="iniciarNovaBatalha()">🔄 Novo Cenário / Rival</button>
+  </header>
+
+  <main class="arena theme-grass" id="arena-bg">
+    <!-- CAMADA DE CENÁRIO ILUSTRADO -->
+    <div id="scenery-layer" class="scenery-svg"></div>
+
+    <!-- TREINADOR RIVAL -->
+    <div class="combatant-row">
+      <div class="hud-box">
+        <div class="trainer-tag">
+          <span id="enemy-trainer-name">Rival Gary</span>
+          <div class="pokeballs" id="enemy-balls"></div>
+        </div>
+        <div class="hud-header">
+          <h3 id="enemy-name">---</h3>
+          <span id="enemy-lvl">Nv. 18</span>
+        </div>
+        <div class="types" id="enemy-types"></div>
+        <div class="hp-bar-bg"><div id="enemy-hp-bar" class="hp-bar-fill"></div></div>
+        <div class="hp-text" id="enemy-hp-text">HP: -- / --</div>
+      </div>
+      <div class="sprite-box platform">
+        <img id="enemy-sprite" src="" alt="Inimigo">
+      </div>
+    </div>
+
+    <!-- JOGADOR -->
+    <div class="combatant-row player-row">
+      <div class="hud-box">
+        <div class="trainer-tag">
+          <span>Treinador Red (Você)</span>
+          <div class="pokeballs" id="player-balls"></div>
+        </div>
+        <div class="hud-header">
+          <h3 id="player-name">---</h3>
+          <span id="player-lvl">Nv. 16</span>
+        </div>
+        <div class="types" id="player-types"></div>
+        <div class="hp-bar-bg"><div id="player-hp-bar" class="hp-bar-fill"></div></div>
+        <div class="hp-text" id="player-hp-text">HP: -- / --</div>
+        <div class="xp-wrap">
+          <div class="xp-label" id="player-xp-text">XP: 0 / 80 (Evolui aos 80 XP)</div>
+          <div class="xp-bar-bg"><div id="player-xp-bar" class="xp-bar-fill"></div></div>
+        </div>
+      </div>
+      <div class="sprite-box platform">
+        <img id="player-sprite" src="" alt="Jogador">
+      </div>
+    </div>
+  </main>
+
+  <section class="battle-controls">
+    <div class="battle-log" id="battle-log"></div>
+    <div class="moves-grid" id="moves-grid"></div>
+    <div class="team-switch-bar" id="team-switch-bar"></div>
+  </section>
+
+  <script>
+    const API_BASE = 'https://pokeapi.co/api/v2';
+
+    // CENÁRIOS ILUSTRADOS ESTILO JOGOS CLÁSSICOS DE POKÉMON
+    const CENARIOS = [
+      {
+        tema: 'theme-grass',
+        nome: '🌿 Rota 1 - Gramado de Kanto',
+        svg: `
+          <svg viewBox="0 0 900 410" preserveAspectRatio="none" width="100%" height="100%">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4facfe"/>
+                <stop offset="100%" stop-color="#b3e5fc"/>
+              </linearGradient>
+              <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8bc34a"/>
+                <stop offset="50%" stop-color="#689f38"/>
+                <stop offset="100%" stop-color="#33691e"/>
+              </linearGradient>
+            </defs>
+            <!-- Céu -->
+            <rect width="900" height="215" fill="url(#skyGrad)"/>
+            <!-- Nuvens estilo GBA -->
+            <g fill="#ffffff" opacity="0.85">
+              <ellipse cx="140" cy="60" rx="55" ry="20"/><ellipse cx="175" cy="55" rx="40" ry="18"/>
+              <ellipse cx="680" cy="48" rx="65" ry="22"/><ellipse cx="725" cy="45" rx="45" ry="16"/>
+              <ellipse cx="430" cy="75" rx="45" ry="14"/>
+            </g>
+            <!-- Montanhas ao fundo -->
+            <polygon points="0,215 130,115 270,215" fill="#78909c"/>
+            <polygon points="180,215 350,95 520,215" fill="#90a4ae"/>
+            <polygon points="480,215 660,120 840,215" fill="#78909c"/>
+            <polygon points="350,95 315,125 340,120 355,130 385,122" fill="#eceff1"/>
+            <!-- Fileira de árvores clássicas -->
+            <g fill="#2e7d32">
+              <circle cx="40" cy="195" r="32"/><circle cx="95" cy="190" r="36"/><circle cx="155" cy="198" r="30"/>
+              <circle cx="220" cy="192" r="34"/><circle cx="285" cy="196" r="32"/><circle cx="350" cy="190" r="36"/>
+              <circle cx="420" cy="195" r="32"/><circle cx="490" cy="192" r="35"/><circle cx="560" cy="196" r="30"/>
+              <circle cx="630" cy="190" r="36"/><circle cx="700" cy="195" r="32"/><circle cx="770" cy="192" r="35"/>
+              <circle cx="845" cy="195" r="34"/>
+            </g>
+            <g fill="#43a047">
+              <circle cx="65" cy="202" r="26"/><circle cx="190" cy="204" r="26"/><circle cx="320" cy="202" r="28"/>
+              <circle cx="455" cy="204" r="26"/><circle cx="595" cy="202" r="28"/><circle cx="735" cy="204" r="26"/>
+            </g>
+            <!-- Campo de batalha -->
+            <rect y="210" width="900" height="200" fill="url(#grassGrad)"/>
+            <!-- Faixas de grama estilo DS -->
+            <rect y="240" width="900" height="18" fill="#9ccc65" opacity="0.35"/>
+            <rect y="300" width="900" height="24" fill="#aed581" opacity="0.25"/>
+            <rect y="365" width="900" height="28" fill="#1b5e20" opacity="0.3"/>
+          </svg>
+        `
+      },
+      {
+        tema: 'theme-stadium',
+        nome: '🏟️ Ginásio da Liga Pokémon',
+        svg: `
+          <svg viewBox="0 0 900 410" preserveAspectRatio="none" width="100%" height="100%">
+            <defs>
+              <linearGradient id="arenaWall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1a237e"/>
+                <stop offset="100%" stop-color="#283593"/>
+              </linearGradient>
+              <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#cfd8dc"/>
+                <stop offset="100%" stop-color="#90a4ae"/>
+              </linearGradient>
+            </defs>
+            <!-- Parede do Ginásio -->
+            <rect width="900" height="215" fill="url(#arenaWall)"/>
+            <!-- Pilares -->
+            <rect x="70" y="0" width="45" height="215" fill="#10164f"/>
+            <rect x="300" y="0" width="45" height="215" fill="#10164f"/>
+            <rect x="555" y="0" width="45" height="215" fill="#10164f"/>
+            <rect x="785" y="0" width="45" height="215" fill="#10164f"/>
+            <!-- Holofotes -->
+            <polygon points="180,0 80,215 280,215" fill="#fff" opacity="0.08"/>
+            <polygon points="720,0 620,215 820,215" fill="#fff" opacity="0.08"/>
+            <!-- Placar luminoso -->
+            <rect x="365" y="25" width="170" height="65" rx="8" fill="#0d1117" stroke="#00e5ff" stroke-width="3"/>
+            <circle cx="450" cy="57" r="18" fill="#dc0a2d" stroke="#fff" stroke-width="2"/>
+            <path d="M432,57 H468" stroke="#111" stroke-width="3"/>
+            <circle cx="450" cy="57" r="5" fill="#fff" stroke="#111" stroke-width="2"/>
+            <!-- Piso do Ginásio -->
+            <rect y="210" width="900" height="200" fill="url(#floorGrad)"/>
+            <line x1="0" y1="212" x2="900" y2="212" stroke="#00e5ff" stroke-width="4"/>
+            <!-- Pokébola gigante pintada no chão -->
+            <ellipse cx="450" cy="310" rx="190" ry="68" fill="none" stroke="#ffffff" stroke-width="6" opacity="0.75"/>
+            <line x1="260" y1="310" x2="640" y2="310" stroke="#ffffff" stroke-width="6" opacity="0.75"/>
+            <ellipse cx="450" cy="310" rx="48" ry="18" fill="#cfd8dc" stroke="#ffffff" stroke-width="6" opacity="0.85"/>
+          </svg>
+        `
+      },
+      {
+        tema: 'theme-cave',
+        nome: '🌋 Monte Chimney - Caverna Vulcânica',
+        svg: `
+          <svg viewBox="0 0 900 410" preserveAspectRatio="none" width="100%" height="100%">
+            <defs>
+              <linearGradient id="caveSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1b0a1a"/>
+                <stop offset="100%" stop-color="#4a0e2e"/>
+              </linearGradient>
+              <linearGradient id="caveFloor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5d4037"/>
+                <stop offset="100%" stop-color="#2c1810"/>
+              </linearGradient>
+            </defs>
+            <rect width="900" height="215" fill="url(#caveSky)"/>
+            <!-- Estalactites no teto -->
+            <polygon points="0,0 60,0 30,85" fill="#2d142c"/>
+            <polygon points="110,0 190,0 150,110" fill="#220d21"/>
+            <polygon points="270,0 340,0 305,70" fill="#2d142c"/>
+            <polygon points="480,0 570,0 525,95" fill="#220d21"/>
+            <polygon points="690,0 770,0 730,80" fill="#2d142c"/>
+            <polygon points="810,0 900,0 855,105" fill="#220d21"/>
+            <!-- Rio de lava brilhante ao fundo -->
+            <rect y="185" width="900" height="30" fill="#ff3d00"/>
+            <rect y="192" width="900" height="12" fill="#ffea00" opacity="0.75"/>
+            <!-- Chão rochoso -->
+            <rect y="212" width="900" height="198" fill="url(#caveFloor)"/>
+            <!-- Rachaduras de lava -->
+            <path d="M120,260 L210,275 L260,265" stroke="#ff5722" stroke-width="4" fill="none"/>
+            <path d="M600,330 L710,315 L790,340" stroke="#ff5722" stroke-width="4" fill="none"/>
+            <circle cx="380" cy="140" r="3" fill="#ffab00"/>
+            <circle cx="510" cy="120" r="4" fill="#ff6d00"/>
+            <circle cx="220" cy="155" r="3" fill="#ffd600"/>
+          </svg>
+        `
+      },
+      {
+        tema: 'theme-water',
+        nome: '🌊 Rota 105 - Costa de Hoenn',
+        svg: `
+          <svg viewBox="0 0 900 410" preserveAspectRatio="none" width="100%" height="100%">
+            <defs>
+              <linearGradient id="hoennSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0288d1"/>
+                <stop offset="100%" stop-color="#81d4fa"/>
+              </linearGradient>
+              <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00acc1"/>
+                <stop offset="65%" stop-color="#0097a7"/>
+                <stop offset="100%" stop-color="#ffe082"/>
+              </linearGradient>
+            </defs>
+            <rect width="900" height="215" fill="url(#hoennSky)"/>
+            <!-- Sol -->
+            <circle cx="760" cy="65" r="34" fill="#fff59d" opacity="0.9"/>
+            <!-- Ilhas distantes -->
+            <path d="M80,215 Q160,155 240,215 Z" fill="#4db6ac"/>
+            <path d="M520,215 Q610,165 700,215 Z" fill="#26a69a"/>
+            <!-- Mar e Areia -->
+            <rect y="210" width="900" height="200" fill="url(#seaGrad)"/>
+            <!-- Ondas -->
+            <path d="M40,245 Q90,235 140,245 T240,245" stroke="#e0f7fa" stroke-width="3" fill="none" opacity="0.7"/>
+            <path d="M560,260 Q610,250 660,260 T760,260" stroke="#e0f7fa" stroke-width="3" fill="none" opacity="0.7"/>
+            <path d="M0,335 Q220,315 450,335 T900,335 L900,410 L0,410 Z" fill="#ffd54f"/>
+            <path d="M0,335 Q220,315 450,335 T900,335" stroke="#ffffff" stroke-width="5" fill="none" opacity="0.8"/>
+          </svg>
+        `
+      }
+    ];
+
+    const TREINADORES_RIVAIS = [
+      'Líder Brock', 'Líder Misty', 'Rival Gary', 'Campeã Cynthia', 'Treinador Ace', 'Líder Lance'
+    ];
+
+    const POKES_EVOLUIVEIS = [1, 4, 7, 10, 13, 16, 25, 29, 32, 37, 43, 54, 58, 60, 63, 66, 69, 74, 92, 133, 147, 152, 155, 158, 179, 246, 252, 255, 258, 280, 304, 328, 371, 374];
+
+    let playerTeam = [];
+    let enemyTeam = [];
+    let playerIdx = 0;
+    let enemyIdx = 0;
+    let turnoBloqueado = false;
+    const typeCache = {};
+
+    window.onload = () => iniciarNovaBatalha();
+
+    async function iniciarNovaBatalha() {
+      document.getElementById('loading-screen').style.display = 'flex';
+      document.getElementById('battle-log').innerHTML = '';
+      turnoBloqueado = false;
+      playerIdx = 0;
+      enemyIdx = 0;
+
+      const cenario = CENARIOS[Math.floor(Math.random() * CENARIOS.length)];
+      const rivalNome = TREINADORES_RIVAIS[Math.floor(Math.random() * TREINADORES_RIVAIS.length)];
+
+      document.getElementById('arena-bg').className = `arena ${cenario.tema}`;
+      document.getElementById('scenery-layer').innerHTML = cenario.svg;
+      document.getElementById('arena-title').textContent = cenario.nome;
+      document.getElementById('enemy-trainer-name').textContent = rivalNome;
+
+      try {
+        const qtdPlayer = Math.floor(Math.random() * 4) + 3; // 3 a 6 Pokémon
+        const qtdEnemy = Math.floor(Math.random() * 4) + 3;  // 3 a 6 Pokémon
+
+        const idsPlayer = sortearIdsTime(qtdPlayer, true);
+        const idsEnemy = sortearIdsTime(qtdEnemy, false);
+
+        playerTeam = await Promise.all(idsPlayer.map(id => montarCombatente(id, true, 16)));
+        enemyTeam = await Promise.all(idsEnemy.map(id => montarCombatente(id, false, 18)));
+
+        atualizarHUD();
+        renderizarBotoesAtaque();
+        renderizarTrocaTime();
+
+        adicionarLog(`<strong>${rivalNome}</strong> desafiou você com um time de <strong>${qtdEnemy} Pokémon</strong>!`);
+        adicionarLog(`Ele enviou <strong>${enemyTeam[0].name.toUpperCase()}</strong>! Vai, <strong>${playerTeam[0].name.toUpperCase()}</strong>!`);
+      } catch (e) {
+        alert('Erro ao conectar na PokéAPI. Tente recarregar.');
+      } finally {
+        document.getElementById('loading-screen').style.display = 'none';
+      }
+    }
+
+    function sortearIdsTime(qtd, apenasEvoluiveis) {
+      const ids = [];
+      while (ids.length < qtd) {
+        const id = apenasEvoluiveis || Math.random() < 0.6
+          ? POKES_EVOLUIVEIS[Math.floor(Math.random() * POKES_EVOLUIVEIS.length)]
+          : Math.floor(Math.random() * 386) + 1;
+        if (!ids.includes(id)) ids.push(id);
+      }
+      return ids;
+    }
+
+    async function montarCombatente(id, isPlayer, level = 16, xpAtual = 0, golpesAnteriores = null) {
+      const data = await fetch(`${API_BASE}/pokemon/${id}`).then(r => r.json());
+      const species = await fetch(data.species.url).then(r => r.json());
+      const evoChain = await fetch(species.evolution_chain.url).then(r => r.json());
+
+      const nextEvoId = encontrarProximaEvolucao(evoChain.chain, data.species.name);
+
+      const baseHp = data.stats.find(s => s.stat.name === 'hp').base_stat;
+      const maxHp = Math.floor((baseHp * 2 * level) / 100) + level + 35;
+      const attack = data.stats.find(s => s.stat.name === 'attack').base_stat;
+      const defense = data.stats.find(s => s.stat.name === 'defense').base_stat;
+      const speed = data.stats.find(s => s.stat.name === 'speed').base_stat;
+
+      const candidatos = data.moves.sort(() => 0.5 - Math.random()).slice(0, 14);
+      const detalhesGolpes = await Promise.all(
+        candidatos.map(m => fetch(m.move.url).then(r => r.json()))
+      );
+
+      let novosGolpes = detalhesGolpes
+        .filter(g => g.power !== null && g.power > 0)
+        .slice(0, 4)
+        .map(g => ({
+          name: g.name.replace(/-/g, ' '),
+          power: g.power,
+          accuracy: g.accuracy || 100,
+          type: g.type.name
+        }));
+
+      if (novosGolpes.length === 0) {
+        novosGolpes.push({ name: 'tackle', power: 45, accuracy: 100, type: 'normal' });
+      }
+
+      let golpesFinais = novosGolpes;
+      let golpeAprendido = null;
+      if (golpesAnteriores && novosGolpes.length > 0) {
+        const maisForte = novosGolpes.sort((a, b) => b.power - a.power)[0];
+        if (!golpesAnteriores.some(g => g.name === maisForte.name)) {
+          golpesFinais = [...golpesAnteriores.slice(0, 3), maisForte];
+          golpeAprendido = maisForte.name;
+        } else {
+          golpesFinais = golpesAnteriores;
+        }
+      }
+
+      const sprite = isPlayer
+        ? (data.sprites.back_default || data.sprites.other['official-artwork'].front_default)
+        : (data.sprites.front_default || data.sprites.other['official-artwork'].front_default);
+
+      return {
+        id: data.id,
+        name: data.name,
+        level,
+        xp: xpAtual,
+        xpParaEvoluir: 80,
+        nextEvoId,
+        isPlayer,
+        types: data.types.map(t => t.type.name),
+        maxHp,
+        currentHp: maxHp,
+        attack,
+        defense,
+        speed,
+        moves: golpesFinais,
+        golpeAprendido,
+        sprite
+      };
+    }
+
+    function encontrarProximaEvolucao(node, nomeAtual) {
+      if (node.species.name === nomeAtual && node.evolves_to.length > 0) {
+        const escolha = node.evolves_to[Math.floor(Math.random() * node.evolves_to.length)];
+        const proxUrl = escolha.species.url;
+        return Number(proxUrl.split('/').filter(Boolean).pop());
+      }
+      for (const child of node.evolves_to) {
+        const res = encontrarProximaEvolucao(child, nomeAtual);
+        if (res) return res;
+      }
+      return null;
+    }
+
+    async function verificarEvolucao(poke, isPlayer) {
+      if (poke.xp >= poke.xpParaEvoluir && poke.nextEvoId) {
+        const nomeAntigo = poke.name.toUpperCase();
+        const spriteEl = document.getElementById(isPlayer ? 'player-sprite' : 'enemy-sprite');
+
+        adicionarLog(`✨ O quê?! <strong>${nomeAntigo}</strong> atingiu XP máximo e está evoluindo!`, 'log-evo');
+        spriteEl.classList.add('evolving');
+
+        await new Promise(r => setTimeout(r, 1800));
+
+        const hpRatio = Math.min(1, (poke.currentHp / poke.maxHp) + 0.25);
+        const evoluido = await montarCombatente(poke.nextEvoId, isPlayer, poke.level + 6, 0, poke.moves);
+        evoluido.currentHp = Math.max(1, Math.floor(evoluido.maxHp * hpRatio));
+
+        if (isPlayer) {
+          playerTeam[playerIdx] = evoluido;
+          renderizarBotoesAtaque();
+          renderizarTrocaTime();
+        } else {
+          enemyTeam[enemyIdx] = evoluido;
+        }
+
+        spriteEl.classList.remove('evolving');
+        atualizarHUD();
+        adicionarLog(`🎉 <strong>${nomeAntigo}</strong> evoluiu para <strong>${evoluido.name.toUpperCase()}</strong>!`, 'log-evo');
+
+        if (evoluido.golpeAprendido) {
+          adicionarLog(`⚡ <strong>${evoluido.name.toUpperCase()}</strong> aprendeu <strong>${evoluido.golpeAprendido.toUpperCase()}</strong>!`, 'log-evo');
+        }
+      }
+    }
+
+    async function calcularEfetividade(moveType, targetTypes) {
+      if (!typeCache[moveType]) {
+        const res = await fetch(`${API_BASE}/type/${moveType}`).then(r => r.json());
+        typeCache[moveType] = res.damage_relations;
+      }
+      const rel = typeCache[moveType];
+      let mult = 1;
+      targetTypes.forEach(t => {
+        if (rel.double_damage_to.some(x => x.name === t)) mult *= 2;
+        if (rel.half_damage_to.some(x => x.name === t)) mult *= 0.5;
+        if (rel.no_damage_to.some(x => x.name === t)) mult *= 0;
+      });
+      return mult;
+    }
+
+    function atualizarHUD() {
+      const p = playerTeam[playerIdx];
+      const e = enemyTeam[enemyIdx];
+
+      document.getElementById('player-balls').innerHTML = playerTeam
+        .map(pk => `<span class="ball ${pk.currentHp <= 0 ? 'fainted' : ''}"></span>`).join('');
+      document.getElementById('enemy-balls').innerHTML = enemyTeam
+        .map(pk => `<span class="ball ${pk.currentHp <= 0 ? 'fainted' : ''}"></span>`).join('');
+
+      document.getElementById('enemy-name').textContent = e.name;
+      document.getElementById('enemy-lvl').textContent = `Nv. ${e.level}`;
+      document.getElementById('enemy-sprite').src = e.sprite;
+      document.getElementById('enemy-types').innerHTML = e.types.map(t => `<span class="type-badge ${t}">${t}</span>`).join('');
+      atualizarBarraHP('enemy', e);
+
+      document.getElementById('player-name').textContent = p.name;
+      document.getElementById('player-lvl').textContent = `Nv. ${p.level}`;
+      document.getElementById('player-sprite').src = p.sprite;
+      document.getElementById('player-types').innerHTML = p.types.map(t => `<span class="type-badge ${t}">${t}</span>`).join('');
+      atualizarBarraHP('player', p);
+
+      const xpPct = Math.min(100, (p.xp / p.xpParaEvoluir) * 100);
+      document.getElementById('player-xp-bar').style.width = `${xpPct}%`;
+      document.getElementById('player-xp-text').textContent = p.nextEvoId
+        ? `XP: ${p.xp} / ${p.xpParaEvoluir} (Evolui aos ${p.xpParaEvoluir} XP)`
+        : `XP: ${p.xp} (Evolução Máxima)`;
+    }
+
+    function atualizarBarraHP(prefix, poke) {
+      const pct = Math.max(0, (poke.currentHp / poke.maxHp) * 100);
+      const bar = document.getElementById(`${prefix}-hp-bar`);
+      bar.style.width = `${pct}%`;
+      bar.style.backgroundColor = pct > 50 ? '#4caf50' : pct > 20 ? '#ff9800' : '#f44336';
+      document.getElementById(`${prefix}-hp-text`).textContent = `HP: ${Math.max(0, poke.currentHp)} / ${poke.maxHp}`;
+    }
+
+    function renderizarBotoesAtaque() {
+      const p = playerTeam[playerIdx];
+      const grid = document.getElementById('moves-grid');
+      grid.innerHTML = p.moves.map((m, idx) => `
+        <button class="move-btn" onclick="executarTurno(${idx})" ${turnoBloqueado || p.currentHp <= 0 ? 'disabled' : ''}>
+          <div>
+            <strong>${m.name}</strong>
+            <span class="type-badge ${m.type}" style="float:right;">${m.type}</span>
+          </div>
+          <small>Poder: ${m.power} | Precisão: ${m.accuracy}%</small>
+        </button>
+      `).join('');
+    }
+
+    function renderizarTrocaTime() {
+      const bar = document.getElementById('team-switch-bar');
+      bar.innerHTML = `<span style="font-size:0.8rem;align-self:center;color:#aaa;">Seu Time:</span>` +
+        playerTeam.map((pk, idx) => `
+          <button class="switch-btn ${idx === playerIdx ? 'active' : ''}"
+            onclick="trocarPokemonJogador(${idx})"
+            ${pk.currentHp <= 0 || idx === playerIdx || turnoBloqueado ? 'disabled' : ''}>
+            ${pk.name} (${pk.currentHp} HP)
+          </button>
+        `).join('');
+    }
+
+    async function trocarPokemonJogador(novoIdx) {
+      if (turnoBloqueado || playerTeam[novoIdx].currentHp <= 0) return;
+      turnoBloqueado = true;
+      playerIdx = novoIdx;
+      atualizarHUD();
+      renderizarBotoesAtaque();
+      renderizarTrocaTime();
+      adicionarLog(`Você enviou <strong>${playerTeam[playerIdx].name.toUpperCase()}</strong>!`);
+
+      await new Promise(r => setTimeout(r, 800));
+      const iaDecisao = await escolherAtaqueEstrategicoIA();
+      adicionarLog(`🧠 <em>${iaDecisao.motivo}</em>`, 'log-ai');
+      await realizarAtaque(enemyTeam[enemyIdx], playerTeam[playerIdx], iaDecisao.escolhido, false);
+
+      await checarDesmaios();
+    }
+
+    async function escolherAtaqueEstrategicoIA() {
+      const e = enemyTeam[enemyIdx];
+      const p = playerTeam[playerIdx];
+
+      const avaliacoes = await Promise.all(
+        e.moves.map(async m => {
+          const ef = await calcularEfetividade(m.type, p.types);
+          const stab = e.types.includes(m.type) ? 1.5 : 1;
+          const score = m.power * ef * stab * (m.accuracy / 100);
+          return { move: m, efetividade: ef, score };
+        })
+      );
+
+      avaliacoes.sort((a, b) => b.score - a.score);
+      const melhor = avaliacoes[0];
+      let motivo = '';
+
+      if (melhor.efetividade >= 2) {
+        motivo = `${e.name.toUpperCase()} explorou a fraqueza ao tipo ${melhor.move.type.toUpperCase()}!`;
+      } else if (e.currentHp / e.maxHp < 0.35) {
+        motivo = `Com pouca vida, ${e.name.toUpperCase()} usou seu golpe mais potente!`;
+      } else {
+        motivo = `${e.name.toUpperCase()} escolheu uma investida estratégica.`;
+      }
+
+      return { escolhido: melhor.move, motivo };
+    }
+
+    async function executarTurno(playerMoveIdx) {
+      if (turnoBloqueado) return;
+      turnoBloqueado = true;
+      renderizarBotoesAtaque();
+      renderizarTrocaTime();
+
+      const p = playerTeam[playerIdx];
+      const e = enemyTeam[enemyIdx];
+      const playerMove = p.moves[playerMoveIdx];
+      const iaDecisao = await escolherAtaqueEstrategicoIA();
+
+      const ordem = p.speed >= e.speed
+        ? [
+            { atacante: p, defensor: e, move: playerMove, isPlayer: true },
+            { atacante: e, defensor: p, move: iaDecisao.escolhido, isPlayer: false, motivoIA: iaDecisao.motivo }
+          ]
+        : [
+            { atacante: e, defensor: p, move: iaDecisao.escolhido, isPlayer: false, motivoIA: iaDecisao.motivo },
+            { atacante: p, defensor: e, move: playerMove, isPlayer: true }
+          ];
+
+      for (const acao of ordem) {
+        if (acao.atacante.currentHp <= 0 || acao.defensor.currentHp <= 0) break;
+
+        if (!acao.isPlayer && acao.motivoIA) {
+          adicionarLog(`🧠 <em>${acao.motivoIA}</em>`, 'log-ai');
+        }
+
+        await realizarAtaque(acao.atacante, acao.defensor, acao.move, acao.isPlayer);
+        await new Promise(r => setTimeout(r, 850));
+      }
+
+      await checarDesmaios();
+    }
+
+    async function realizarAtaque(atacante, defensor, move, isPlayer) {
+      adicionarLog(`<strong>${atacante.name.toUpperCase()}</strong> usou <strong>${move.name.toUpperCase()}</strong>!`);
+
+      if (Math.random() * 100 > move.accuracy) {
+        adicionarLog(`Mas o ataque errou o alvo!`);
+        return;
+      }
+
+      const efetividade = await calcularEfetividade(move.type, defensor.types);
+      const stab = atacante.types.includes(move.type) ? 1.5 : 1;
+      const variacao = 0.85 + Math.random() * 0.15;
+
+      const danoBase = (((2 * atacante.level / 5 + 2) * move.power * (atacante.attack / defensor.defense)) / 50) + 2;
+      const danoFinal = Math.max(1, Math.floor(danoBase * stab * efetividade * variacao));
+
+      defensor.currentHp = Math.max(0, defensor.currentHp - danoFinal);
+
+      const xpGanho = efetividade >= 2 ? 65 : 45;
+      atacante.xp += xpGanho;
+
+      const spriteEl = document.getElementById(isPlayer ? 'enemy-sprite' : 'player-sprite');
+      spriteEl.classList.add('shake');
+      setTimeout(() => spriteEl.classList.remove('shake'), 400);
+
+      atualizarHUD();
+
+      if (efetividade > 1) adicionarLog(`🔥 É super efetivo! (${danoFinal} de dano)`, 'log-super');
+      else if (efetividade === 0) adicionarLog(`🚫 Não afetou ${defensor.name.toUpperCase()}...`, 'log-weak');
+      else if (efetividade < 1) adicionarLog(`🛡️ Não é muito efetivo... (${danoFinal} de dano)`, 'log-weak');
+      else adicionarLog(`Causou ${danoFinal} de dano.`);
+
+      if (atacante.currentHp > 0) {
+        await verificarEvolucao(atacante, isPlayer);
+      }
+    }
+
+    async function checarDesmaios() {
+      const p = playerTeam[playerIdx];
+      const e = enemyTeam[enemyIdx];
+
+      if (e.currentHp <= 0) {
+        adicionarLog(`💥 <strong>${e.name.toUpperCase()}</strong> do rival desmaiou!`);
+        p.xp += 50;
+        atualizarHUD();
+        await verificarEvolucao(p, true);
+
+        const proxEnemy = enemyTeam.findIndex(pk => pk.currentHp > 0);
+        if (proxEnemy === -1) {
+          adicionarLog(`🏆 <strong>VITÓRIA!</strong> Você derrotou todo o time do treinador rival!`);
+          atualizarHUD();
+          return;
+        } else {
+          enemyIdx = proxEnemy;
+          await new Promise(r => setTimeout(r, 900));
+          adicionarLog(`O treinador rival enviou <strong>${enemyTeam[enemyIdx].name.toUpperCase()}</strong>!`);
+        }
+      }
+
+      if (p.currentHp <= 0) {
+        adicionarLog(`💀 Seu <strong>${p.name.toUpperCase()}</strong> desmaiou!`);
+        const proxPlayer = playerTeam.findIndex(pk => pk.currentHp > 0);
+        if (proxPlayer === -1) {
+          adicionarLog(`❌ <strong>DERROTA!</strong> Todos os seus Pokémon ficaram fora de combate.`);
+          atualizarHUD();
+          return;
+        } else {
+          playerIdx = proxPlayer;
+          await new Promise(r => setTimeout(r, 900));
+          adicionarLog(`Você enviou <strong>${playerTeam[playerIdx].name.toUpperCase()}</strong>!`);
+        }
+      }
+
+      atualizarHUD();
+      turnoBloqueado = false;
+      renderizarBotoesAtaque();
+      renderizarTrocaTime();
+    }
+
+    function adicionarLog(html, classe = '') {
+      const log = document.getElementById('battle-log');
+      const p = document.createElement('p');
+      if (classe) p.className = classe;
+      p.innerHTML = html;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+  </script>
+</body>
+</html>
